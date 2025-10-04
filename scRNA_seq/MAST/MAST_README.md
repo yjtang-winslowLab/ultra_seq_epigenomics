@@ -49,10 +49,30 @@ R session info: sgKat7_session_info_para.txt
 ## Customization
 Parallelization: The default is 36 cores. Adjust N_CORES in the script to fit your machine.
 
+## A note on normalization
+The normalization steps are based on https://www.sc-best-practices.org/conditions/differential_gene_expression.html section 16.5.
+In this section, the guide performed 
+
+```python
+sc.pp.normalize_total(adata, target_sum=1e6)
+sc.pp.log1p(adata)
+```
+
+this is natural log normalized CPM, which is what I used in my code. Importantly, the logFC value from this normalization is natural log fold change, 
+which need to be converted to log2fc. In https://www.sc-best-practices.org/conditions/differential_gene_expression.html, they used 
+
+```{r}
+# MAST uses natural logarithm so we convert the coefficients to log2 base to be comparable to edgeR
+    result[,coef:=result[,coef]/log(2)]
+    # do multiple testing correction
+    result[,FDR:=p.adjust(`Pr(>Chisq)`, 'fdr')]
+    result = result[result$FDR<0.01,, drop=F]
+```
+
 ## Citation
 If you use this script or adapt it, please cite:
 
-Tang, Y.J. et al. 2025
+Tang, Y.J. et al. 2025, https://doi.org/10.1158/2159-8290.CD-24-1565
 
 and the MAST package:
 
