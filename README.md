@@ -1,18 +1,16 @@
 # ultra_seq_epigenomics
 
-This repository provides code associated with the following manuscript:
-
-**Tang et al., Cancer Discovery 2025**  
+This repository provides code associated with: **Tang et al., Cancer Discovery 2025**  
 [DOI: 10.1158/2159-8290.CD-24-1565](https://doi.org/10.1158/2159-8290.CD-24-1565)
 
 ---
 ## Overview
 
-In this study, we developed a novel high-throughput CRISPR-based functional genomics method, **Tuba-seqUltra**, which utilizes tumor barcodes for high-resolution quantification of tumor initiation and growth.
+In this study, we developed a novel high-throughput functional genomics method, **Tuba-seqUltra**, which leverages clonal barcodes with CRISPR-Cas9 mediated somatic genome editing for high-resolution quantification of tumor initiation and growth.
+
+*Tuba-seqUltra workflow schematic*
 
 ![Method Overview](method_schematics.png)
-
-*Ultra_seq_epigenomics workflow schematic*
 
 ---
 ## Manuscript
