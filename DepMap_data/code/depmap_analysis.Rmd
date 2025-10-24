@@ -1,0 +1,322 @@
+---
+title: "DepMap CRISPR Gene Effect - Correlation Comparison (22Q2 vs 23Q4)"
+author: "Your Name"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(readr)
+  library(stringr)
+  library(depmap)
+})
+```
+
+#1. Read in data
+The co-dependencies table are directly downloaded from DepMap https://depmap.org/portal/ for each gene. 
+```{r}
+path <- "path/to/depmap_analysis/"
+meaf6 <- read.csv(paste0(path, "MEAF6's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+kat7 <- read.csv(paste0(path, "KAT7's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+kmt2a <- read.csv(paste0(path, "KMT2A's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+ing5 <- read.csv(paste0(path, "ING5's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+ing4 <- read.csv(paste0(path, "ING4's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+jade2 <- read.csv(paste0(path, "JADE2's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+jade1 <- read.csv(paste0(path, "JADE1's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+jade3 <- read.csv(paste0(path, "JADE3's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+brpf1 <- read.csv(paste0(path, "BRPF1's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+brpf2 <- read.csv(paste0(path, "BRD1's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+brpf3 <- read.csv(paste0(path, "BRPF3's Top 100 Codependencies for CRISPR (DepMap Public 23Q4+Score Chronos).csv"))
+```
+
+# 2. Filter data
+Selected genes from the HBO1 and MLL1 complex. 
+```{r}
+kat7 <- kat7[c(1:9, 11), ]
+kmt2a <- kmt2a[c(1:7, 11, 13, 21), ]
+meaf6 <- meaf6[c(1:10), ]
+ing5 <- ing5[c(1:7, 9,10,12), ]
+jade2 <- jade2[c(1:7, 9, 14, 20), ]
+```
+
+# 3. Plots
+## 3.1 Meaf6
+```{r}
+p1 <- ggplot(meaf6, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman's Correlation") +
+  xlab("Targeted Genes DepMap 23Q4") + 
+  scale_y_continuous(limits = c(0, 0.4)) + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) + 
+  coord_flip()
+```
+
+## 3.2 Kat7
+```{r}
+p2 <- ggplot(kat7, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman's Correlation") +
+  xlab("Targeted Genes DepMap 23Q4") + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) + 
+  coord_flip()
+```
+
+## 3.3 Kmt2a
+```{r}
+p3 <- ggplot(kmt2a, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman's Correlation") +
+  xlab("Targeted Genes DepMap 23Q4") + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) + 
+  coord_flip()
+```
+
+## 3.4 Jade2
+```{r}
+p4 <- ggplot(jade2, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman's Correlation") +
+  xlab("Targeted Genes DepMap 23Q4") + 
+  scale_y_continuous(limits = c(0, 0.4)) + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) + 
+  coord_flip()
+```
+
+## 3.5 Ing5
+```{r}
+p8 <- ggplot(ing5, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman's Correlation") +
+  xlab("Targeted Genes DepMap 23Q4") + 
+  scale_y_continuous(limits = c(0, 0.4)) + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) + 
+  coord_flip()
+```
+
+# 4. Data for other genes
+The top correlated genes for the non-tumor suppressor members of the HBO1 complex do not consistently include other HBO1 or MLL1 complex genes. Therefore, we computed all pairwise correlations ourselves using the depmap package (DepMap 22Q2 release).
+
+```{r}
+goi <- c("KMT2A", "KMT2B", "MEN1", "PSIP1", "KAT7", "MEAF6", "JADE1", "JADE2", "JADE3", "ING4", "ING5", "BRPF1", "BRPF3", "BRD1")
+```
+
+```{r}
+crispr_data <- depmap_crispr()
+crispr_goi <- crispr_data %>% filter(gene_name %in% goi)
+crispr_goi_wide <- crispr_goi %>%
+  select(depmap_id, gene_name, dependency) %>%
+  pivot_wider(names_from = gene_name, values_from = dependency) %>%
+  na.omit()
+crispr_goi_matrix <- crispr_goi_wide %>% select(-depmap_id)
+
+# Correlation matrices
+cor_spearman_22Q2 <- cor(as.matrix(crispr_goi_matrix), method = "spearman")
+cor_pearson_22Q2  <- cor(as.matrix(crispr_goi_matrix), method = "pearson")
+```
+
+```{r}
+cor_res_spearman <- as.data.frame(cor_spearman_22Q2)
+cor_res_pearson  <- as.data.frame(cor_pearson_22Q2)
+```
+
+# 5. Supplemental plots
+## 5.1 Jade1
+```{r}
+genes <- c("KMT2A", "MEN1", "PSIP1", "KAT7", "MEAF6",  "JADE2", "ING5")
+jade1 <- data.frame(Gene = rownames(cor_res_spearman), Correlation = cor_res_spearman$JADE1)
+jade1 <- jade1 %>% filter(Gene %in% genes)
+
+p5 <- ggplot(jade1, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman Correlation") +
+  xlab("Targeted Genes DepMap 22Q2") + 
+  scale_y_continuous(limits = c(0, 0.4)) + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) +
+  coord_flip()
+```
+
+## 5.2 Jade3
+```{r}
+jade3 <- data.frame(Gene = rownames(cor_res_spearman), Correlation = cor_res_spearman$JADE3)
+jade3 <- jade3 %>% filter(Gene %in% genes)
+
+p6 <- ggplot(jade3, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman Correlation") +
+  xlab("Targeted Genes DepMap 22Q2") + 
+  scale_y_continuous(limits = c(-0.2, 0.01)) + 
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) +
+  coord_flip()
+```
+
+## 5.3 Ing4
+```{r}
+ing4 <- data.frame(Gene = rownames(cor_res_spearman), Correlation = cor_res_spearman$ING4)
+ing4 <- ing4 %>% filter(Gene %in% genes)
+
+p7 <- ggplot(ing4, aes(x = reorder(Gene, Correlation),
+                        y = Correlation))+
+  geom_col(width = 0.75, fill = "darkgrey", color = "black") + 
+  ylab("Spearman Correlation") +
+  xlab("Targeted Genes DepMap 22Q2") + 
+  scale_y_continuous(limits = c(-0.1, 0.4)) +
+  theme(axis.line = element_line(linewidth = 0.5, colour = "black"),
+        axis.text.x = element_text(colour = "black"),
+        axis.text.y = element_text(colour = "black"),
+        panel.background = element_blank(),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_blank()) +
+  coord_flip()
+```
+
+# 6. Pearson vs Spearman
+The DepMap portal reports top gene codependencies using Pearson correlation. In our analysis, we chose Spearman correlation, as it is usually more robust to outliers and non-linear relationships. However, we found that the results from both approaches were highly similar in this context.
+
+## 6.1 22Q2
+```{r}
+# Make matrices tidy for pairwise comparison
+spearman_long_22Q2 <- cor_spearman_22Q2 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Spearman")
+
+pearson_long_22Q2 <- cor_pearson_22Q2 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Pearson")
+
+cor_compare_22Q2 <- left_join(spearman_long_22Q2, pearson_long_22Q2, by = c("Gene1", "Gene2")) %>%
+  filter(Gene1 != Gene2) # Exclude diagonal
+
+# Calculate correlation between methods
+cor_coef_22Q2 <- cor(cor_compare_22Q2$Pearson, cor_compare_22Q2$Spearman, use = "complete.obs")
+
+# Visualization
+ggplot(cor_compare_22Q2, aes(x = Pearson, y = Spearman)) +
+  geom_point(alpha = 0.7, color = "grey20") +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "blue") +
+  annotate("text", x = min(cor_compare_22Q2$Pearson, na.rm=TRUE), y = max(cor_compare_22Q2$Spearman, na.rm=TRUE),
+           label = paste("r =", round(cor_coef_22Q2, 3)), hjust = 0, vjust = 1, fontface = "bold") +
+  xlab("Pearson correlation") +
+  ylab("Spearman correlation") +
+  ggtitle("Spearman vs. Pearson Correlation for Gene Dependencies 22Q2") +
+  theme_bw()
+```
+
+## 6.2 23Q4
+```{r}
+depmap23q4 <- read_csv(file.path(path, "CRISPRGeneEffect_23Q4.csv")) %>%
+  rename(depmap_id = 1)
+# Remove (ENSG...) from colnames for matching
+colnames(depmap23q4) <- str_remove(colnames(depmap23q4), " \\(.*\\)$")
+crispr_goi_23Q4 <- depmap23q4 %>% select(depmap_id, any_of(goi)) %>% drop_na()
+crispr_goi_matrix_23Q4 <- crispr_goi_23Q4 %>% select(-depmap_id)
+
+cor_spearman_23Q4 <- cor(as.matrix(crispr_goi_matrix_23Q4), method = "spearman")
+cor_pearson_23Q4  <- cor(as.matrix(crispr_goi_matrix_23Q4), method = "pearson")
+```
+
+```{r}
+spearman_long <- cor_spearman_23Q4 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Spearman")
+
+pearson_long <- cor_pearson_23Q4 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Pearson")
+
+cor_compare <- left_join(spearman_long, pearson_long, by = c("Gene1", "Gene2")) %>%
+  filter(Gene1 != Gene2) # Exclude diagonal
+
+cor_coef <- cor(cor_compare$Pearson, cor_compare$Spearman, use = "complete.obs")
+
+ggplot(cor_compare, aes(x = Pearson, y = Spearman)) +
+  geom_point(alpha = 0.6, color = "grey20") +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "blue") +
+  annotate("text", x = min(cor_compare$Pearson, na.rm=TRUE), y = max(cor_compare$Spearman, na.rm=TRUE),
+           label = paste("r =", round(cor_coef, 3)), hjust = 0, vjust = 1, fontface = "bold") +
+  xlab("Pearson correlation") + ylab("Spearman correlation") +
+  ggtitle("Spearman vs. Pearson Correlation for Gene Dependencies 23Q4") +
+  theme_bw()
+```
+
+# 7. 22Q2 vs 23Q4
+```{r}
+# Tidy for easy join
+df_22Q2 <- cor_spearman_22Q2 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Spearman_22Q2")
+
+df_23Q4 <- cor_spearman_23Q4 %>%
+  as.data.frame() %>%
+  rownames_to_column("Gene1") %>%
+  pivot_longer(-Gene1, names_to = "Gene2", values_to = "Spearman_23Q4")
+
+cor_versions <- left_join(df_22Q2, df_23Q4, by = c("Gene1", "Gene2")) %>%
+  filter(Gene1 != Gene2) %>%
+  mutate(Diff = Spearman_23Q4 - Spearman_22Q2)
+
+# Compute correlation coefficient
+r_val <- cor(cor_versions$Spearman_22Q2, cor_versions$Spearman_23Q4, use = "complete.obs")
+
+ggplot(cor_versions, aes(x = Spearman_22Q2, y = Spearman_23Q4)) +
+  geom_point(alpha = 0.6, color = "darkblue") +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "red") +
+  annotate("text",
+           x = min(cor_versions$Spearman_22Q2, na.rm = TRUE),
+           y = max(cor_versions$Spearman_23Q4, na.rm = TRUE),
+           label = paste("r =", round(r_val, 3)),
+           hjust = 0, vjust = 1, fontface = "bold") +
+  xlab("Spearman (22Q2)") + ylab("Spearman (23Q4)") +
+  ggtitle("Spearman Correlation: DepMap 22Q2 vs 23Q4 (GOI pairs)") +
+  theme_bw()
+```
+
