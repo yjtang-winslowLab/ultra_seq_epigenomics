@@ -16,7 +16,9 @@ library(furrr)
 
 plan(multicore, workers = 4) # For Linux/Mac. Use plan(multisession) for Windows.
 
-num_bootstrap <- 10
+num_bootstrap <- as.integer(Sys.getenv("ULTRA_SEQ_BOOTSTRAPS", "10"))
+bootstrap_seed <- as.integer(Sys.getenv("ULTRA_SEQ_SEED", "1"))
+stopifnot(!is.na(num_bootstrap), num_bootstrap > 0, !is.na(bootstrap_seed))
 min_size <- 300
 percentile <- c(0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
 
@@ -56,7 +58,10 @@ bootstrap_metrics_fun <- function(itr) {
   return(metrics_list)
 }
 
-metrics_bootstrap_list <- future_map(seq_len(num_bootstrap), bootstrap_metrics_fun, .progress = TRUE)
+metrics_bootstrap_list <- future_map(
+  seq_len(num_bootstrap), bootstrap_metrics_fun,
+  .options = furrr_options(seed = bootstrap_seed), .progress = TRUE
+)
 
 metrics_bootstrap <- setNames(
   lapply(guide_list, function(g) {

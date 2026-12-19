@@ -15,7 +15,9 @@ library(tidyverse)
 
 ### ------------ CONFIGURATION ----------------
 
-num_bootstrap <- 10
+num_bootstrap <- as.integer(Sys.getenv("ULTRA_SEQ_BOOTSTRAPS", "10"))
+bootstrap_seed <- as.integer(Sys.getenv("ULTRA_SEQ_SEED", "1"))
+stopifnot(!is.na(num_bootstrap), num_bootstrap > 0, !is.na(bootstrap_seed))
 min_size <- 300
 percentile <- c(0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
 
@@ -43,6 +45,7 @@ metrics_bootstrap <- setNames(
 
 ### -------------- MAIN SERIAL BOOTSTRAP LOOP ---------------
 
+set.seed(bootstrap_seed)
 for (itr in seq_len(num_bootstrap)) {
   if (itr %% 10 == 0) {
     message("Bootstrap iteration: ", itr, "/", num_bootstrap)

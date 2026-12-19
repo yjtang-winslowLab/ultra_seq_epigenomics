@@ -75,7 +75,7 @@ assign_gene <- function(df){
 # 2. assign weights to each z score. 
 #    # Weights in Stouffer's method are assigned as the number of tumors observed in the KTC genotype > 300 cells 
 #    # (each sgRNA's weight is its tumor count among KTC mice)
-stouffer.test <- function(p_onetail, w) { 
+stouffer.test <- function(p_onetail, w) {
   p_onetail[p_onetail == 1] <- 0.99999
   z_score <- -qnorm(p_onetail)
   z_weighted <- sum(w*z_score)/sqrt(sum(w^2))
@@ -84,21 +84,18 @@ stouffer.test <- function(p_onetail, w) {
   stouffer_p <- stouffer_alpha_min * 2
   return(stouffer_p)
 }
-#################################################################
 
-gene_score <- function(df, w) {
-  df$gene_effect <- df$point_est * w$pct_weight
-  df %>% group_by(gene_name) %>% summarise(point_est = sum(gene_effect), .groups = "drop")
-}
-
-gene_stat <- function(df, w){
-  df$z_weight <- w$tumor_number
-  stouffer_p <- df %>%
+gene_stat <- function(df, weights) {
+  df %>%
+    left_join(weights, by = "guide") %>%
     group_by(gene_name) %>%
-    summarise(p = stouffer.test(p_onetail, z_weight), .groups = "drop")
-  stouffer_p$fdr <- p.adjust(stouffer_p$p, method = "fdr", nrow(stouffer_p))
-  outs <- gene_score(df, w)
-  left_join(outs, stouffer_p, by = "gene_name")
+    summarise(
+      point_est = weighted.mean(point_est, tumor_number, na.rm = TRUE),
+      p = stouffer.test(p_onetail, tumor_number),
+      .groups = "drop"
+    ) %>%
+    mutate(point_est = replace(point_est, is.nan(point_est), NA_real_),
+           fdr = p.adjust(p, method = "fdr"))
 }
 
 # ===== CALCULATIONS =====
@@ -136,14 +133,6 @@ weights_raw <- master_df_cel_final %>%
 weights_complete <- tibble(guide = all_guides) %>%
   left_join(weights_raw, by = "guide") %>%
   mutate(tumor_number = replace_na(tumor_number, 0))
-
-# Compute pct_weight for each gene
-weights_complete <- assign_gene(weights_complete)
-gene_tumor_count <- weights_complete %>%
-  group_by(gene_name) %>%
-  summarise(total = sum(tumor_number), .groups = "drop")
-weights_complete <- left_join(weights_complete, gene_tumor_count, by = "gene_name")
-weights_complete$pct_weight <- ifelse(weights_complete$total > 0, weights_complete$tumor_number / weights_complete$total, 0)
 
 # 3. Gene-level summary using the complete weights
 gene_score_ln <- gene_stat(metrics_df_list[["log_normal_mean"]], weights_complete)

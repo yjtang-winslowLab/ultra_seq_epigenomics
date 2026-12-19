@@ -32,5 +32,7 @@ df_to_cellnum_dict <- function(df) {
 cellnum_dict <- df_to_cellnum_dict(master_df_cel_final)
 
 ## --- SAVE OUTPUT --- ##
+output_dictionary_rds <- "output/cellnum_dict_step3.rds"
+dir.create(dirname(output_dictionary_rds), showWarnings = FALSE, recursive = TRUE)
 saveRDS(cellnum_dict, file = output_dictionary_rds)
 message("Step 3 complete. Dictionary saved as: ", output_dictionary_rds)

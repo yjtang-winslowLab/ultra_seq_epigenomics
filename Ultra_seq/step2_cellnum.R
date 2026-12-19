@@ -102,4 +102,7 @@ rm_guides <- c(spike_in_name, 'Cdkn1a_2', 'Setd2_2', 'Arid1a_2')
 master_df_cel_final <- master_df_cel %>%
   filter(!guide %in% rm_guides)
 
+output_cel_final <- "output/master_df_step2.csv"
+dir.create(dirname(output_cel_final), showWarnings = FALSE, recursive = TRUE)
+write_csv(master_df_cel_final, output_cel_final)
 message("Step 2 complete. Final cell-number dataframe written to: ", output_cel_final)
