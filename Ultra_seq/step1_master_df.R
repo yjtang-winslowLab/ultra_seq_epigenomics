@@ -12,7 +12,7 @@
 library(tidyverse)
 
 # ---- Configuration (Update as needed!) ----
-data_dir <- "/your/data/directory"   # Relative to your script location
+data_dir <- "."   # Run from Ultra_seq/ for the bundled pilot data
 expt_info_file <- "expt_info.csv"
 output_file <- "output/master_df_step1.csv"
 

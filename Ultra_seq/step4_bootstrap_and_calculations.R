@@ -27,6 +27,10 @@
 # -- 1. Bootstrap mouse selection (sample with replacement, enforce min KT)
 #########################################################################
 bootstrap_mouse <- function(simp_dict, kt_ID, required_num_KT) {
+  if (required_num_KT > length(simp_dict) ||
+      (required_num_KT > 0 && !any(names(simp_dict) %in% kt_ID))) {
+    stop("Cannot draw the requested number of KT samples from the input dictionary.")
+  }
   repeat {
     bs_mouse_dict <- sample(simp_dict, length(simp_dict), replace = TRUE)
     kt_check <- sum(names(bs_mouse_dict) %in% kt_ID)
@@ -52,9 +56,10 @@ bootstrap_tumors <- function(bs_mouse_dict, guide_list, min_tumor_size) {
       if (is.null(guide_data) || length(guide_data) == 0) {
         boot_data[[m]][[g]] <- NA
       } else {
-        booted <- sample(guide_data, length(guide_data), replace = TRUE)
+        indices <- sample.int(length(guide_data), length(guide_data), replace = TRUE)
+        booted <- guide_data[indices]
         # Keep only tumors above size threshold
-        boot_data[[m]][[g]] <- booted[booted >= min_tumor_size]
+        boot_data[[m]][[g]] <- booted[is.finite(booted) & booted >= min_tumor_size]
       }
     }
   }
@@ -157,10 +162,12 @@ calc_TumorNum <- function(grouped_list, guide_list, inert_id) {
                    kt_number_raw = sapply(kt, function(x) sum(!is.na(x))),
                    tumor_number_norm = NA,
                    relative_tumor_num = NA)
-  df$tumor_number_norm <- df$ktc_number_raw / df$kt_number_raw
+  df$tumor_number_norm <- df$ktc_number_raw / replace(df$kt_number_raw, df$kt_number_raw <= 0, NA_real_)
   inert_norms <- df$tumor_number_norm[df$guide %in% inert_id]
   inert_median <- median(inert_norms, na.rm = TRUE)
-  df$relative_tumor_num <- df$tumor_number_norm / inert_median
+  if (is.finite(inert_median) && inert_median > 0) {
+    df$relative_tumor_num <- df$tumor_number_norm / inert_median
+  }
   return(df)
 }
 
@@ -176,17 +183,19 @@ calc_TumorBurden <- function(grouped_list, guide_list, inert_id) {
                    kt_burden_raw = sapply(kt, function(x) sum(x, na.rm = TRUE)),
                    tumor_burden_norm = NA,
                    relative_tumor_burden = NA)
-  df$tumor_burden_norm <- df$ktc_burden_raw / df$kt_burden_raw
+  df$tumor_burden_norm <- df$ktc_burden_raw / replace(df$kt_burden_raw, df$kt_burden_raw <= 0, NA_real_)
   inert_norms <- df$tumor_burden_norm[df$guide %in% inert_id]
   inert_median <- median(inert_norms, na.rm = TRUE)
-  df$relative_tumor_burden <- df$tumor_burden_norm / inert_median
+  if (is.finite(inert_median) && inert_median > 0) {
+    df$relative_tumor_burden <- df$tumor_burden_norm / inert_median
+  }
   return(df)
 }
 
 ################################################################################
 # End of script. All functions above are ready for modular use and sharing.
 # Typical workflow:
-# bs_mouse <- bootstrap_mouse(simp_dict, kt_ID)
+# bs_mouse <- bootstrap_mouse(simp_dict, kt_ID, required_num_KT)
 # boot_tumors <- bootstrap_tumors(bs_mouse, guide_list, min_tumor_size)
 # guide_data <- data_Prep(boot_tumors, guide_list)
 # ln_means <- calc_LNMean(guide_data, guide_list, inert_id)

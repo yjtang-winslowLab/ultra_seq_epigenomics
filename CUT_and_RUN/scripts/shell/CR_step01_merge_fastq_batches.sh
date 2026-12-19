@@ -14,26 +14,34 @@ set -e  # Exit immediately if a command fails.
 # Modify as appropriate:
 base_dir="/path/to/raw_data_directory"
 
-# Loop over sample directories, e.g., CR_1 ... CR_8
+shopt -s nullglob
+
 for i in {1..8}; do
     subdir="$base_dir/CR_$i"
-    echo "Processing $subdir..."
-
-    # Check the directory exists
     if [ ! -d "$subdir" ]; then
         echo "Directory $subdir does not exist. Skipping."
         continue
     fi
 
-    cd "$subdir"
+    for mate in 1 2; do
+        output="$subdir/merged_CR_${i}_${mate}.fq.gz"
+        inputs=()
+        for input in "$subdir"/*_"$mate".fq.gz; do
+            if [[ "$input" != "$subdir"/merged_CR_* ]]; then
+                inputs+=("$input")
+            fi
+        done
 
-    # Merge forward (_1) reads
-    if ls *_1.fq.gz 1> /dev/null 2>&1; then
-        cat *_1.fq.gz > merged_CR_${i}_1.fq.gz
-        echo "Merged *_1.fq.gz into merged_CR_${i}_1.fq.gz"
-    else
-        echo "No *_1.fq.gz files found in $subdir"
-    fi
+        if [ "${#inputs[@]}" -eq 0 ]; then
+            echo "No mate $mate FASTQ files found in $subdir"
+            continue
+        fi
 
-    # Merge reverse (_2) reads
-    if ls *_2.fq.gz 1> /
+        temporary_output=$(mktemp "$output.XXXXXX")
+        trap 'rm -f "$temporary_output"' EXIT
+        cat "${inputs[@]}" > "$temporary_output"
+        mv -f "$temporary_output" "$output"
+        trap - EXIT
+        echo "Merged mate $mate reads into $output"
+    done
+done

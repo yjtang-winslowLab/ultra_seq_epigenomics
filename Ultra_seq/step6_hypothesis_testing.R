@@ -47,17 +47,19 @@ ci_95 <- function(stat_dict, metric) {
 sig_test <- function(stat_dict, metric){
   mu0 <- 1
   data.frame(
-    guide    = guide_list,
-    p_onetail= sapply(guide_list, function(g) {
+    guide = guide_list,
+    p_upper = sapply(guide_list, function(g) {
       nums <- as.numeric(stat_dict[[g]][[metric]])
-      min(sum(nums <= mu0), sum(nums > mu0)) / length(nums)
-    }),
-    p_twotail= sapply(guide_list, function(g) {
-      nums <- as.numeric(stat_dict[[g]][[metric]])
-      min_alpha <- min(sum(nums <= mu0)/length(nums), sum(nums > mu0)/length(nums))
-      min_alpha * 2
+      nums <- nums[is.finite(nums)]
+      if (!length(nums)) return(NA_real_)
+      # Split ties and add half a draw to each tail to keep Z finite.
+      (sum(nums > mu0) + 0.5 * sum(nums == mu0) + 0.5) / (length(nums) + 1)
     })
-  ) %>% mutate(fdr = p.adjust(p_twotail, method = 'fdr'))
+  ) %>% mutate(
+    p_onetail = pmin(p_upper, 1 - p_upper),
+    p_twotail = 2 * p_onetail,
+    fdr = p.adjust(p_twotail, method = "fdr")
+  )
 }
 
 assign_gene <- function(df){
@@ -75,30 +77,26 @@ assign_gene <- function(df){
 # 2. assign weights to each z score. 
 #    # Weights in Stouffer's method are assigned as the number of tumors observed in the KTC genotype > 300 cells 
 #    # (each sgRNA's weight is its tumor count among KTC mice)
-stouffer.test <- function(p_onetail, w) { 
-  p_onetail[p_onetail == 1] <- 0.99999
-  z_score <- -qnorm(p_onetail)
-  z_weighted <- sum(w*z_score)/sqrt(sum(w^2))
-  stouffer_alpha <- 1 - pnorm(z_weighted)
-  stouffer_alpha_min <- min(stouffer_alpha, 1 - stouffer_alpha)
-  stouffer_p <- stouffer_alpha_min * 2
-  return(stouffer_p)
-}
-#################################################################
-
-gene_score <- function(df, w) {
-  df$gene_effect <- df$point_est * w$pct_weight
-  df %>% group_by(gene_name) %>% summarise(point_est = sum(gene_effect), .groups = "drop")
+stouffer.test <- function(p_upper, weights) {
+  valid <- is.finite(p_upper) & is.finite(weights) & weights > 0
+  if (!any(valid)) return(NA_real_)
+  weights <- weights[valid]
+  z_score <- qnorm(p_upper[valid], lower.tail = FALSE)
+  z_weighted <- sum(weights * z_score) / sqrt(sum(weights^2))
+  2 * pnorm(abs(z_weighted), lower.tail = FALSE)
 }
 
-gene_stat <- function(df, w){
-  df$z_weight <- w$tumor_number
-  stouffer_p <- df %>%
+gene_stat <- function(df, weights) {
+  df %>%
+    left_join(weights, by = "guide") %>%
     group_by(gene_name) %>%
-    summarise(p = stouffer.test(p_onetail, z_weight), .groups = "drop")
-  stouffer_p$fdr <- p.adjust(stouffer_p$p, method = "fdr", nrow(stouffer_p))
-  outs <- gene_score(df, w)
-  left_join(outs, stouffer_p, by = "gene_name")
+    summarise(
+      point_est = weighted.mean(point_est, tumor_number, na.rm = TRUE),
+      p = stouffer.test(p_upper, tumor_number),
+      .groups = "drop"
+    ) %>%
+    mutate(point_est = replace(point_est, is.nan(point_est), NA_real_),
+           fdr = p.adjust(p, method = "fdr"))
 }
 
 # ===== CALCULATIONS =====
@@ -118,7 +116,7 @@ for (m in metric_names) {
   metrics_df_list[[m]] <- assign_gene(
     bind_cols(metrics_raw[[m]], 
               ci_list[[m]][, c("lower_ci", "upper_ci")], 
-              pval_list[[m]][, c("p_onetail", "p_twotail", "fdr")])
+              pval_list[[m]][, c("p_onetail", "p_twotail", "fdr", "p_upper")])
   )
 }
 
@@ -136,14 +134,6 @@ weights_raw <- master_df_cel_final %>%
 weights_complete <- tibble(guide = all_guides) %>%
   left_join(weights_raw, by = "guide") %>%
   mutate(tumor_number = replace_na(tumor_number, 0))
-
-# Compute pct_weight for each gene
-weights_complete <- assign_gene(weights_complete)
-gene_tumor_count <- weights_complete %>%
-  group_by(gene_name) %>%
-  summarise(total = sum(tumor_number), .groups = "drop")
-weights_complete <- left_join(weights_complete, gene_tumor_count, by = "gene_name")
-weights_complete$pct_weight <- ifelse(weights_complete$total > 0, weights_complete$tumor_number / weights_complete$total, 0)
 
 # 3. Gene-level summary using the complete weights
 gene_score_ln <- gene_stat(metrics_df_list[["log_normal_mean"]], weights_complete)

@@ -26,23 +26,35 @@ Step 1: Data Merge      ──> Step 2: Spike-in Normalization ──> Step 3: N
 
 ## Usage
 
-Run each step sequentially. For serial bootstrapping (a.k.a. two-step bootstrap), **it is highly recommended that you use the script with parallelization.** For familiarizing yourself with the pipeline or working with very small sample size, you can use the single-loop script.
+Install the R packages \`tidyverse\` and \`furrr\`. From the repository's
+\`Ultra_seq/\` directory, run these commands in a single R session so each
+step can use the objects created by the preceding steps:
 
-A sample dataset is included in the pilot_data folder. 
+\`\`\`r
+source("step1_master_df.R")
+source("step2_cellnum.R")
+source("step3_df_to_dt.R")
+source("step4_bootstrap_and_calculations.R")
+source("step5_callmetrics_parallel.R")
+source("step6_hypothesis_testing.R")
+\`\`\`
 
-### 1. Prepare Your Data
+The scripts use the bundled \`pilot_data/\` and \`expt_info.csv\` by default.
+Use \`step5_callmetrics_loop.R\` in place of the parallel script to run
+sequentially. The parallel script uses a forked plan on Linux and macOS.
+Use \`plan(multisession, workers = 4)\` in that script on Windows.
 
-* Place your sample count files in the appropriate data directory.
-* Prepare an experimental information file (e.g. `expt_info.csv`).
+The defaults of 10 bootstrap draws and seed 1 are for a quick pilot run.
+Set \`ULTRA_SEQ_BOOTSTRAPS\` to an iteration count appropriate for the desired
+tail-probability resolution and \`ULTRA_SEQ_SEED\` to reproduce a run with the
+same implementation. For example, set
+\`Sys.setenv(ULTRA_SEQ_BOOTSTRAPS = "1000", ULTRA_SEQ_SEED = "42")\` before Step 5.
+Step 6 adds half a draw to each tail so the gene-level Z-scores are finite.
+With 10 valid draws, the smallest possible two-sided guide p-value is 1/11.
 
-### 2. Run Each Step
-
-1. **Step 1:** Merge Data  
-2. **Step 2:** Spike-in Normalization  
-3. **Step 3:** Create Tumor Cell Number Dictionary  
-4. **Step 4:** Bootstrap Tumor Metrics  
-5. **Step 5:** Serial Bootstrap (metrics over many iterations)  
-6. **Step 6:** Statistical Summary, CIs, FDR, Gene-Level Meta Analysis
+Steps 1–3 save intermediate files under \`output/\`. Step 5 writes a bootstrap
+RDS file in the working directory, and Step 6 writes guide and gene tables
+under \`output/tables/point_est/KTC/\`.
 
 ---
 
