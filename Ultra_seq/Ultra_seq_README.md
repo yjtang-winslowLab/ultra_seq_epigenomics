@@ -49,8 +49,6 @@ Set \`ULTRA_SEQ_BOOTSTRAPS\` to an iteration count appropriate for the desired
 tail-probability resolution and \`ULTRA_SEQ_SEED\` to reproduce a run with the
 same implementation. For example, set
 \`Sys.setenv(ULTRA_SEQ_BOOTSTRAPS = "1000", ULTRA_SEQ_SEED = "42")\` before Step 5.
-Step 6 adds half a draw to each tail so the gene-level Z-scores are finite.
-With 10 valid draws, the smallest possible two-sided guide p-value is 1/11.
 
 Steps 1–3 save intermediate files under \`output/\`. Step 5 writes a bootstrap
 RDS file in the working directory, and Step 6 writes guide and gene tables

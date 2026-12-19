@@ -47,19 +47,17 @@ ci_95 <- function(stat_dict, metric) {
 sig_test <- function(stat_dict, metric){
   mu0 <- 1
   data.frame(
-    guide = guide_list,
-    p_upper = sapply(guide_list, function(g) {
+    guide    = guide_list,
+    p_onetail= sapply(guide_list, function(g) {
       nums <- as.numeric(stat_dict[[g]][[metric]])
-      nums <- nums[is.finite(nums)]
-      if (!length(nums)) return(NA_real_)
-      # Split ties and add half a draw to each tail to keep Z finite.
-      (sum(nums > mu0) + 0.5 * sum(nums == mu0) + 0.5) / (length(nums) + 1)
+      min(sum(nums <= mu0), sum(nums > mu0)) / length(nums)
+    }),
+    p_twotail= sapply(guide_list, function(g) {
+      nums <- as.numeric(stat_dict[[g]][[metric]])
+      min_alpha <- min(sum(nums <= mu0)/length(nums), sum(nums > mu0)/length(nums))
+      min_alpha * 2
     })
-  ) %>% mutate(
-    p_onetail = pmin(p_upper, 1 - p_upper),
-    p_twotail = 2 * p_onetail,
-    fdr = p.adjust(p_twotail, method = "fdr")
-  )
+  ) %>% mutate(fdr = p.adjust(p_twotail, method = 'fdr'))
 }
 
 assign_gene <- function(df){
@@ -77,13 +75,14 @@ assign_gene <- function(df){
 # 2. assign weights to each z score. 
 #    # Weights in Stouffer's method are assigned as the number of tumors observed in the KTC genotype > 300 cells 
 #    # (each sgRNA's weight is its tumor count among KTC mice)
-stouffer.test <- function(p_upper, weights) {
-  valid <- is.finite(p_upper) & is.finite(weights) & weights > 0
-  if (!any(valid)) return(NA_real_)
-  weights <- weights[valid]
-  z_score <- qnorm(p_upper[valid], lower.tail = FALSE)
-  z_weighted <- sum(weights * z_score) / sqrt(sum(weights^2))
-  2 * pnorm(abs(z_weighted), lower.tail = FALSE)
+stouffer.test <- function(p_onetail, w) {
+  p_onetail[p_onetail == 1] <- 0.99999
+  z_score <- -qnorm(p_onetail)
+  z_weighted <- sum(w*z_score)/sqrt(sum(w^2))
+  stouffer_alpha <- 1 - pnorm(z_weighted)
+  stouffer_alpha_min <- min(stouffer_alpha, 1 - stouffer_alpha)
+  stouffer_p <- stouffer_alpha_min * 2
+  return(stouffer_p)
 }
 
 gene_stat <- function(df, weights) {
@@ -92,7 +91,7 @@ gene_stat <- function(df, weights) {
     group_by(gene_name) %>%
     summarise(
       point_est = weighted.mean(point_est, tumor_number, na.rm = TRUE),
-      p = stouffer.test(p_upper, tumor_number),
+      p = stouffer.test(p_onetail, tumor_number),
       .groups = "drop"
     ) %>%
     mutate(point_est = replace(point_est, is.nan(point_est), NA_real_),
@@ -116,7 +115,7 @@ for (m in metric_names) {
   metrics_df_list[[m]] <- assign_gene(
     bind_cols(metrics_raw[[m]], 
               ci_list[[m]][, c("lower_ci", "upper_ci")], 
-              pval_list[[m]][, c("p_onetail", "p_twotail", "fdr", "p_upper")])
+              pval_list[[m]][, c("p_onetail", "p_twotail", "fdr")])
   )
 }
 
